@@ -1,6 +1,6 @@
 {
   "name": "warikan",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "private": true,
   "description": "ふたりの毎月の支払いを記録して、月末の精算額を出す PWA（静的サイト、ビルドなし）",
   "license": "MIT",

@@ -527,7 +527,7 @@
     info = info || {};
     return {
       app: 'warikan',
-      version: info.version || '2.1.1', // 呼び出し側は APP_VERSION を渡す。版を上げたらここも合わせる（version.spec.js で照合）
+      version: info.version || '2.1.2', // 呼び出し側は APP_VERSION を渡す。版を上げたらここも合わせる（version.spec.js で照合）
       exportedAt: info.exportedAt || new Date().toISOString(),
       state: state,
     };

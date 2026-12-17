@@ -20,7 +20,7 @@
   const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 
   /* ---------- 定数 ---------- */
-  const APP_VERSION = '2.1.1';
+  const APP_VERSION = '2.1.2';
   const THEME_KEY = 'warikan-theme';
   const BACKUP_AT_KEY = 'warikan-backup-at';
   const RESTORED_AT_KEY = 'warikan-backup-restored-at';
@@ -1953,12 +1953,14 @@
       </div>
       <div class="card" data-card="opening">
         <h2 style="margin:0 0 8px;font-size:16px">残りの支払い</h2>
-        <p class="note" style="margin:0 0 8px">${(() => {
-          const o = S.getOpening(state);
-          if (!o || !o.from) return 'まだありません';
-          return esc(remainPhrase(o).text) + ' ' + L.yen(o.amount);
+        <p class="note" style="margin:0 0 8px" data-opening-now>${(() => {
+          /* 最初に入れた持ち越しではなく、精算・支払い・受け取りを反映した今の残り（ホーム・台帳と同じ計算） */
+          const dir = L.dirFromSigned(L.ledgerTotal(state.ledger));
+          if (!dir.from) return 'まだありません';
+          return esc(remainPhrase(dir).text) + ' ' + L.yen(dir.amount);
         })()}</p>
-        <button type="button" class="btn ghost" data-act="edit-opening">${S.getOpening(state) ? '編集する' : '設定する'}</button>
+        <button type="button" class="btn ghost" data-act="edit-opening">${S.getOpening(state) ? 'これまでの残りを編集する' : 'これまでの残りを設定する'}</button>
+        <p class="note" style="margin:8px 0 0">ボタンでは、アプリを使い始める前からの残りを直せるよ。</p>
       </div>
       <div class="card">
         <h2 style="margin:0 0 8px;font-size:16px">負担の割合</h2>

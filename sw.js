@@ -1,4 +1,4 @@
-const CACHE = 'warikan-v211'; // 2.1.1 初期の名前を自分／相手に
+const CACHE = 'warikan-v212'; // 2.1.2 設定の残りの支払いを今の残りに
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './logic.js', './store.js', './sync.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',

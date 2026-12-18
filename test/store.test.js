@@ -445,4 +445,46 @@ t('ensureMonth は extra を複製せず、金額なしでも保存できる', (
   assert.strictEqual(s.payments.filter((x) => x.month === '2026-12' && x.extra).length, 0);
 });
 
+t('setCurrentRemaining: 履歴がこれまでの残りだけなら、これまでの残りを直接書き換える', () => {
+  const s = S.defaultState();
+  S.setOpening(s, 'yamada', 250000);
+  S.setCurrentRemaining(s, 'kanojo', 8000);
+  assert.deepStrictEqual(s.ledger.map((e) => [e.kind, e.signed]), [['opening', -8000]]);
+  S.setCurrentRemaining(s, 'yamada', 0);
+  assert.strictEqual(s.ledger.length, 0);
+});
+
+t('setCurrentRemaining: 履歴があれば過去の記録を残して差額を「残りの調整」で足す', () => {
+  const s = S.defaultState();
+  S.setOpening(s, 'yamada', 250000);
+  S.addCarry(s, '2026-11', 38000);
+  S.addRepayment(s, -30000, '2026-11');
+  const before = JSON.stringify(s.ledger);
+  const adj = S.setCurrentRemaining(s, 'yamada', 100000);
+  assert.strictEqual(adj.kind, 'adjust');
+  assert.strictEqual(adj.signed, 100000 - 258000);
+  assert.strictEqual(JSON.stringify(s.ledger.slice(0, 3)), before);
+  const L = require('../logic.js');
+  assert.strictEqual(L.ledgerTotal(s.ledger), 100000);
+  // 向きを逆にする
+  S.setCurrentRemaining(s, 'kanojo', 5000);
+  assert.strictEqual(L.ledgerTotal(s.ledger), -5000);
+  // 0 にすると残りなし。同じ値なら何も足さない
+  S.setCurrentRemaining(s, 'yamada', 0);
+  assert.strictEqual(L.ledgerTotal(s.ledger), 0);
+  const n = s.ledger.length;
+  assert.strictEqual(S.setCurrentRemaining(s, 'yamada', 0), null);
+  assert.strictEqual(s.ledger.length, n);
+  // 調整は消せる（月の分は消せない）
+  assert.strictEqual(S.removeLedgerEntry(s, adj.id), true);
+  // バックアップから戻しても調整が残る
+  S.setCurrentRemaining(s, 'yamada', 7000);
+  const back = S.parseBackup(JSON.stringify(S.buildBackup(s, {})));
+  assert.ok(back.ok);
+  assert.strictEqual(L.ledgerTotal(back.state.ledger), 7000);
+  assert.ok(back.state.ledger.some((e) => e.kind === 'adjust'));
+  // 保存した文字列を読み直しても残る
+  assert.ok(S.normalize(JSON.parse(JSON.stringify(s))).ledger.some((e) => e.kind === 'adjust'));
+});
+
 console.log(n + ' passed');

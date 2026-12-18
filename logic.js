@@ -307,6 +307,7 @@
     const d = new Date(entry.createdAt || 0);
     if (isNaN(d.getTime())) return entry.kind === 'repayment' ? '支払った' : '';
     if (entry.kind === 'repayment') return (d.getMonth() + 1) + '/' + d.getDate() + ' 支払った';
+    if (entry.kind === 'adjust') return (d.getMonth() + 1) + '/' + d.getDate() + ' 残りの調整';
     return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
   }
 

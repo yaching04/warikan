@@ -20,7 +20,7 @@
   const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 
   /* ---------- 定数 ---------- */
-  const APP_VERSION = '2.1.2';
+  const APP_VERSION = '2.1.3';
   const THEME_KEY = 'warikan-theme';
   const BACKUP_AT_KEY = 'warikan-backup-at';
   const RESTORED_AT_KEY = 'warikan-backup-restored-at';
@@ -824,7 +824,7 @@
     }
     document.getElementById('main').innerHTML = head + `
       <div class="card hlist" style="padding-top:0;padding-bottom:0">${rows.map(({ entry, after, effect }) => {
-        const canDel = entry.kind === 'opening' || entry.kind === 'repayment';
+        const canDel = entry.kind === 'opening' || entry.kind === 'repayment' || entry.kind === 'adjust';
         const when = L.formatLedgerWhen(entry);
         const afterDir = L.dirFromSigned(after);
         const afterTxt = afterDir.from
@@ -864,12 +864,15 @@
   }
 
   function openOpening() {
-    const cur = S.getOpening(state);
-    let from = (cur && cur.from) || 'yamada';
+    /* 入力欄と向きには、これまでの残りではなく今の残り（台帳の合計）を入れる */
+    const cur = L.dirFromSigned(L.ledgerTotal(state.ledger));
+    const hasNow = !!(cur && cur.from);
+    const hasHistory = S.hasLedgerHistory(state);
+    let from = (hasNow && cur.from) || 'yamada';
     const draw = (stepChange) => showAppDialog(() => {
       dlg.innerHTML = `<form class="sheet" id="openForm" novalidate>
         <h2 id="dh" tabindex="-1">残りの支払い</h2>
-        <p class="note">アプリを使い始める前からの残りを入れておけます。あとから直せます。</p>
+        <p class="note">${hasHistory ? '今の残りの金額と向きを直接直せるよ。これまでの記録はそのまま残るよ。' : '今の残りの金額と向きを入れてね。あとから直せるよ。'}</p>
         <div class="f">
           <label>向き</label>
           <div class="acts" style="margin:0">
@@ -882,13 +885,13 @@
         </div>
         <div class="f">
           <label for="openAmt">金額</label>
-          <input id="openAmt" type="text" inputmode="numeric" placeholder="例：4,000" value="${cur && cur.amount ? escAttr(String(cur.amount)) : ''}" autofocus>
+          <input id="openAmt" type="text" inputmode="numeric" placeholder="例：4,000" value="${hasNow ? escAttr(String(cur.amount)) : ''}" autofocus>
           <p class="field-err" id="openErr" hidden></p>
-          <p class="note">空か 0 にすると、これまでの残りは消えます。</p>
+          <p class="note">空か 0 にすると、今の残りはなくなります。</p>
         </div>
         <div class="acts">
           <button type="submit" class="btn">保存</button>
-          ${cur ? `<button type="button" class="btn danger" data-act="del-opening">消す</button>` : ''}
+          ${hasNow ? `<button type="button" class="btn danger" data-act="del-opening">消す</button>` : ''}
           <button type="button" class="btn ghost" data-act="close">キャンセル</button>
         </div>
       </form>`;
@@ -909,7 +912,7 @@
         e.preventDefault();
         const raw = dlg.querySelector('#openAmt').value;
         if (!String(raw).trim()) {
-          S.setOpening(state, from, 0);
+          S.setCurrentRemaining(state, from, 0);
           closeDlg({ restore: false });
           render();
           return;
@@ -921,7 +924,7 @@
           dlg.querySelector('#openAmt').focus();
           return;
         }
-        S.setOpening(state, from, parsed.value);
+        S.setCurrentRemaining(state, from, parsed.value);
         closeDlg({ restore: false });
         render();
       };
@@ -1959,8 +1962,8 @@
           if (!dir.from) return 'まだありません';
           return esc(remainPhrase(dir).text) + ' ' + L.yen(dir.amount);
         })()}</p>
-        <button type="button" class="btn ghost" data-act="edit-opening">${S.getOpening(state) ? 'これまでの残りを編集する' : 'これまでの残りを設定する'}</button>
-        <p class="note" style="margin:8px 0 0">ボタンでは、アプリを使い始める前からの残りを直せるよ。</p>
+        <button type="button" class="btn ghost" data-act="edit-opening">${(state.ledger && state.ledger.length) ? '編集する' : '設定する'}</button>
+        <p class="note" style="margin:8px 0 0">ボタンから、今の残りの金額と向きを直せるよ。</p>
       </div>
       <div class="card">
         <h2 style="margin:0 0 8px;font-size:16px">負担の割合</h2>
@@ -2837,7 +2840,7 @@
     'repay': () => openRepay(),
     'repay-all': fillRepayAll,
     'edit-opening': () => openOpening(),
-    'del-opening': () => { S.setOpening(state, 'yamada', 0); closeDlgAndRender(); },
+    'del-opening': () => { S.setCurrentRemaining(state, 'yamada', 0); closeDlgAndRender(); },
     'del-ledger': (b) => confirmDelLedger(b.dataset.id),
     'del-ledger-ok': (b) => { S.removeLedgerEntry(state, b.dataset.id); closeDlgAndRender(); },
     // 履歴

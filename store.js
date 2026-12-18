@@ -346,6 +346,27 @@
     return e;
   }
 
+  /* 台帳に精算・支払いなどの記録（これまでの残り以外）があるか */
+  function hasLedgerHistory(state) {
+    return (state.ledger || []).some((e) => e && e.kind && e.kind !== 'opening');
+  }
+
+  /* 今の残り（台帳の合計と向き）を、指定した向き・金額にする。
+     履歴がこれまでの残りだけ（または空）なら、これまでの残りを直接書き換える。
+     履歴があるときは、過去の記録を残したまま、差額を「残りの調整」(kind: 'adjust') として1件足す。 */
+  function setCurrentRemaining(state, from, amount) {
+    if (!hasLedgerHistory(state)) return setOpening(state, from, amount);
+    const target = dirToSigned(from, amount);
+    const current = (state.ledger || []).reduce((n, e) => n + Math.round(Number(e && e.signed) || 0), 0);
+    const delta = target - current;
+    if (!delta) return null;
+    const fields = Object.assign({ kind: 'adjust', month: null }, fieldsFromSigned(delta));
+    const e = persistNew(fields, 'l');
+    state.ledger.push(e);
+    save(state);
+    return e;
+  }
+
   function addCarry(state, month, signed, meta) {
     removeCarryForMonth(state, month, false);
     const n = Math.round(Number(signed) || 0);
@@ -527,7 +548,7 @@
     info = info || {};
     return {
       app: 'warikan',
-      version: info.version || '2.1.2', // 呼び出し側は APP_VERSION を渡す。版を上げたらここも合わせる（version.spec.js で照合）
+      version: info.version || '2.1.3', // 呼び出し側は APP_VERSION を渡す。版を上げたらここも合わせる（version.spec.js で照合）
       exportedAt: info.exportedAt || new Date().toISOString(),
       state: state,
     };
@@ -544,7 +565,7 @@
     addPayment, updatePayment, removePayment, paymentsInMonth, itemById, ensureMonth,
     getSettlement, isSettled, hasAnyMark, settleMonth, clearMarks, onMonthMutated, settledHistory,
     lastSettledMonth, reset,
-    getOpening, setOpening, addCarry, removeCarryForMonth, addRepayment, removeLedgerEntry,
+    getOpening, setOpening, hasLedgerHistory, setCurrentRemaining, addCarry, removeCarryForMonth, addRepayment, removeLedgerEntry,
     setRatio, setPersonName, addItem, updateItem, removeItem,
   };
   root.WarikanStore = api;

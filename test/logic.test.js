@@ -451,4 +451,9 @@ t('monthlyTotals: 月ごとの合計と人ごとの内訳、未入力は数え�
   assert.strictEqual(r[1].total, 0);
 });
 
+t('formatLedgerWhen: 残りの調整は「月/日 残りの調整」', () => {
+  const at = new Date(2026, 10, 15, 12).getTime();
+  assert.strictEqual(L.formatLedgerWhen({ kind: 'adjust', createdAt: at }), '11/15 残りの調整');
+});
+
 console.log(n + ' passed');
